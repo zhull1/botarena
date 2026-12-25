@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>BotArena</title>
+<style>body{font-family:system-ui;background:#111;color:#eee;max-width:900px;margin:20px auto;padding:16px}button{padding:8px 14px;margin:4px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #444;padding:6px}.bar{height:18px;background:#4caf50}</style>
+<h1>🤖 BotArena — Delivery Duel</h1>
+<p>Two autonomous bots bid on delivery orders. Deterministic seeded replay, leaderboard, version comparison.</p>
+<label>Seed <input id="seed" value="42"></label>
+<label>Bot A strategy <select id="sa"><option>aggressive</option><option>balanced</option><option>conservative</option></select></label>
+<label>Bot B strategy <select id="sb"><option>balanced</option><option>aggressive</option><option>conservative</option></select></label>
+<button onclick="run()">▶ Run Duel</button><button onclick="replay()">↺ Replay (deterministic)</button>
+<div id="out"></div><h2>Leaderboard</h2><div id="lb"></div><h2>Version comparison</h2><div id="vc"></div>
+<script>
+let log=[],board={};
+function rng(s){return()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648}}
+function bid(r,strat,base){const m={aggressive:.75,balanced:.9,conservative:1.05}[strat];return Math.round(base*m*(0.9+r()*0.2))}
+function run(){const r=rng(+seed.value);log=[];let A=0,B=0,wa=0,wb=0;
+for(let i=1;i<=20;i++){const base=50+Math.floor(r()*100);const a=bid(r,sa.value,base),b=bid(r,sb.value,base);const cost=Math.round(base*.7);
+if(a<b){A+=a-cost;wa++;log.push(`Order ${i}: base ${base} A bids ${a} B bids ${b} → A wins, profit ${a-cost}`)}
+else if(b<a){B+=b-cost;wb++;log.push(`Order ${i}: base ${base} A bids ${a} B bids ${b} → B wins, profit ${b-cost}`)}
+else log.push(`Order ${i}: tie ${a}`)}
+out.innerHTML=`<h2>Result: A profit ${A} (${wa} wins) vs B profit ${B} (${wb} wins)</h2><div class="bar" style="width:${Math.max(5,50+A-B)}%"></div><pre>${log.join('\n')}</pre>`;
+board[sa.value]=(board[sa.value]||0)+A;board[sb.value]=(board[sb.value]||0)+B;
+lb.innerHTML='<table><tr><th>Strategy</th><th>Total profit</th></tr>'+Object.entries(board).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')+'</table>';
+vc.innerHTML=`v1 balanced baseline vs current A=${sa.value}: A profit ${A}, B profit ${B}. Same seed replays identically.`}
+function replay(){run()}
+</script>
